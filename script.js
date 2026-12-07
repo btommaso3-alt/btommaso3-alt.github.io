@@ -203,10 +203,8 @@
      --------------------------------------------------------------------- */
   const viz = $("#viz"), stageNote = $("#stageNote");
   const MODES = {
-    timeline: { render: renderTimeline, note: "Asse del tempo · una corsia per tema · trascina i punti, si rimettono al loro posto" },
-    graph: { render: renderGraph, note: "Cluster per tema · archi = temi o metodi in comune · trascina i nodi" },
+    timeline: { render: renderTimeline, note: "Asse del tempo · una corsia per tema · clicca un punto per aprire il progetto" },
     index: { render: renderIndex, note: "Elenco dal più recente · passa sopra un titolo per il dato chiave" },
-    map: { render: renderMap, note: "Dove si colloca ogni progetto: dal descrivere al prevedere, dalle persone ai sistemi" }
   };
   let mode = store.get("tb-mode");
   if (!MODES[mode]) mode = innerWidth < 640 ? "index" : "timeline";
@@ -230,7 +228,7 @@
   $("#modes").addEventListener("keydown", e => {
     if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
     const i = modeBtns.findIndex(b => b.dataset.mode === mode);
-    const n = modeBtns[(i + (e.key === "ArrowRight" ? 1 : -1) + 4) % 4];
+    const n = modeBtns[(i + (e.key === "ArrowRight" ? 1 : -1) + modeBtns.length) % modeBtns.length];
     n.focus(); setMode(n.dataset.mode);
   });
 
@@ -338,7 +336,6 @@
         ranges.attr("x1", d => x(toDate(d.p.start))).attr("x2", d => x(endDate(d.p))).attr("y1", d => d.y).attr("y2", d => d.y);
       })
       .on("end", placeLabels);
-    node.call(dragFor(sim));
     // i punti "cadono" al loro posto quando la sezione entra in vista
     let started = false;
     let lblT;
@@ -379,76 +376,6 @@
   }
 
   /* ---------------------------------------------------------------------
-     2) GRAFO
-     --------------------------------------------------------------------- */
-  function renderGraph() {
-    const { svg, W, H, small } = makeSvg();
-    const cx = W / 2, cy = H / 2 + 6;
-    const ring = Math.min(W, H) * (small ? 0.3 : 0.31);
-    const centers = {};
-    THEME_KEYS.forEach((k, i) => {
-      const a = -Math.PI / 2 + i * 2 * Math.PI / THEME_KEYS.length;
-      centers[k] = { x: cx + Math.cos(a) * ring * (W > H ? 1.35 : 1), y: cy + Math.sin(a) * ring, a };
-    });
-    const deg = {}; LINKS.forEach(([a, b]) => { deg[a] = (deg[a] || 0) + 1; deg[b] = (deg[b] || 0) + 1; });
-    const nodes = PROJECTS.map(p => ({ id: p.id, p, r: (small ? 6 : 8) + Math.min(deg[p.id] || 0, 5) * 1.6, x: centers[p.theme].x + (Math.random() - .5) * 60, y: centers[p.theme].y + (Math.random() - .5) * 60 }));
-    const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-    const links = LINKS.map(([s, t, why]) => ({ source: byId[s], target: byId[t], why }));
-
-    const clabels = svg.append("g").selectAll("text").data(THEME_KEYS).join("text")
-      .attr("class", "cluster-label").attr("text-anchor", "middle").attr("fill", k => THEMES[k].color).text(k => THEMES[k].label)
-      .style("font-size", small ? "16px" : null);
-    const edge = svg.append("g").selectAll("line").data(links).join("line").attr("class", "edge");
-    const node = nodeGroup(svg.append("g"), nodes);
-    node.append("text").attr("text-anchor", "middle").attr("y", d => d.r + 16).text(d => d.p.short).style("font-size", small ? "11px" : null);
-
-    const pad = 30;
-    const sim = d3.forceSimulation(nodes)
-      .force("link", d3.forceLink(links).distance(d => d.source.p.theme === d.target.p.theme ? 70 : 150).strength(0.12))
-      .force("charge", d3.forceManyBody().strength(small ? -160 : -320))
-      .force("x", d3.forceX(d => centers[d.p.theme].x).strength(0.11))
-      .force("y", d3.forceY(d => centers[d.p.theme].y).strength(0.11))
-      .force("collide", d3.forceCollide(d => d.r + (small ? 16 : 30)).iterations(2))
-      .force("wiggle", reduced ? null : wiggle(0.03))
-      .alphaTarget(reduced ? 0 : 0.012)
-      .on("tick", () => {
-        nodes.forEach(d => { d.x = Math.max(pad, Math.min(W - pad, d.x)); d.y = Math.max(pad + 20, Math.min(H - pad - 10, d.y)); });
-        edge.attr("x1", d => d.source.x).attr("y1", d => d.source.y).attr("x2", d => d.target.x).attr("y2", d => d.target.y);
-        node.attr("transform", d => `translate(${d.x},${d.y})`);
-        clabels.each(function (k) {
-          const ns = nodes.filter(n => n.p.theme === k); if (!ns.length) return;
-          const mx = d3.mean(ns, n => n.x), minY = d3.min(ns, n => n.y - n.r), maxY = d3.max(ns, n => n.y + n.r);
-          const above = centers[k].y <= cy;
-          const y = above ? minY - 18 : maxY + 42;
-          d3.select(this).attr("x", Math.max(70, Math.min(W - 70, mx))).attr("y", Math.max(22, Math.min(H - 8, y)));
-        });
-      });
-    sim._idle = reduced ? 0 : 0.012;
-    node.call(dragFor(sim));
-
-    // hover: accende vicini e archi
-    node.on("pointerenter.hl", (e, d) => {
-      const nb = new Set([d.id]);
-      links.forEach(l => { if (l.source === d) nb.add(l.target.id); if (l.target === d) nb.add(l.source.id); });
-      node.classed("dim", n => !nb.has(n.id) || !isOn(n.p));
-      edge.classed("hot", l => l.source === d || l.target === d).classed("dim", l => !(l.source === d || l.target === d));
-      const rel = links.filter(l => l.source === d || l.target === d).map(l => l.why);
-      if (rel.length) stageNote.textContent = "In comune: " + [...new Set(rel)].join(" · ");
-    }).on("pointerleave.hl", () => { filter(); stageNote.textContent = MODES.graph.note; });
-
-    const filter = () => applyDim(node, () => {
-      edge.classed("hot", false).classed("dim", l => !isOn(l.source.p) || !isOn(l.target.p));
-      clabels.style("opacity", k => active.has(k) ? null : 0.15);
-    });
-    filter();
-    return {
-      filter, destroy: () => sim.stop(),
-      highlight: id => node.classed("focus", d => d.id === id),
-      visibility: v => v ? sim.alphaTarget(sim._idle).restart() : sim.stop()
-    };
-  }
-
-  /* ---------------------------------------------------------------------
      3) INDICE
      --------------------------------------------------------------------- */
   function renderIndex() {
@@ -484,62 +411,6 @@
     ul.addEventListener("keydown", e => { const row = e.target.closest(".index-row"); if (row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDrawer(byId(row.dataset.id)); } });
     draw();
     return { filter: draw, destroy: off };
-  }
-
-  /* ---------------------------------------------------------------------
-     4) MAPPA tema × metodo
-     --------------------------------------------------------------------- */
-  function renderMap() {
-    const { svg, W, H, small } = makeSvg();
-    const m = small ? { l: 30, r: 20, t: 30, b: 44 } : { l: 70, r: 60, t: 40, b: 60 };
-    const x = d3.scaleLinear().domain([0, 1]).range([m.l + 20, W - m.r - 20]);
-    const y = d3.scaleLinear().domain([0, 1]).range([H - m.b - 20, m.t + 20]);
-    const R = small ? 8 : 10;
-    const defs = svg.append("defs");
-    defs.append("marker").attr("id", "arr").attr("viewBox", "0 0 10 10").attr("refX", 8).attr("refY", 5).attr("markerWidth", 8).attr("markerHeight", 8).attr("orient", "auto-start-reverse")
-      .append("path").attr("d", "M0,0 L10,5 L0,10 z").attr("class", "map-arrow");
-    // assi
-    svg.append("line").attr("class", "map-axis").attr("x1", m.l).attr("x2", W - m.r).attr("y1", H - m.b).attr("y2", H - m.b).attr("marker-end", "url(#arr)");
-    svg.append("line").attr("class", "map-axis").attr("x1", m.l).attr("x2", m.l).attr("y1", H - m.b).attr("y2", m.t).attr("marker-end", "url(#arr)");
-    svg.append("line").attr("class", "grid-line").attr("x1", x(0.5)).attr("x2", x(0.5)).attr("y1", m.t).attr("y2", H - m.b);
-    svg.append("line").attr("class", "grid-line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0.5)).attr("y2", y(0.5));
-    const ax = svg.append("g").attr("class", "axis");
-    ax.append("text").attr("x", m.l).attr("y", H - m.b + 24).text("descrivere");
-    ax.append("text").attr("x", (m.l + W - m.r) / 2).attr("y", H - m.b + 24).attr("text-anchor", "middle").text("spiegare");
-    ax.append("text").attr("x", W - m.r).attr("y", H - m.b + 24).attr("text-anchor", "end").text("prevedere →");
-    ax.append("text").attr("transform", `translate(${m.l - 14},${H - m.b}) rotate(-90)`).text("sistemi e mercati");
-    ax.append("text").attr("transform", `translate(${m.l - 14},${m.t}) rotate(-90)`).attr("text-anchor", "end").text("persone e popolazioni →");
-    if (!small) {
-      const q = [[0.02, 0.98, "start", "RACCONTARE LE POPOLAZIONI"], [0.98, 0.98, "end", "PREVEDERE PER LE PERSONE"], [0.02, 0.02, "start", "MISURARE LE ISTITUZIONI"], [0.98, 0.02, "end", "PREVEDERE I MERCATI"]];
-      svg.append("g").selectAll("text").data(q).join("text").attr("class", "quad-label")
-        .attr("x", d => x(d[0])).attr("y", d => y(d[1]) + (d[1] > .5 ? -6 : 14)).attr("text-anchor", d => d[2]).text(d => d[3]);
-    }
-    const guides = svg.append("g").style("pointer-events", "none");
-    const nodes = PROJECTS.map(p => ({ id: p.id, p, tx: x(p.map.x), ty: y(p.map.y), x: x(0.5), y: y(0.5) }));
-    const node = nodeGroup(svg.append("g"), nodes, R);
-    node.append("text").attr("x", d => d.p.map.x > 0.78 ? -R - 7 : R + 7).attr("y", 4)
-      .attr("text-anchor", d => d.p.map.x > 0.78 ? "end" : "start").text(d => d.p.short).style("font-size", small ? "10.5px" : null);
-    const sim = d3.forceSimulation(nodes)
-      .force("x", d3.forceX(d => d.tx).strength(0.3))
-      .force("y", d3.forceY(d => d.ty).strength(0.3))
-      .force("c", d3.forceCollide(R + 6))
-      .force("wiggle", reduced ? null : wiggle(0.012))
-      .alphaTarget(reduced ? 0 : 0.01)
-      .on("tick", () => node.attr("transform", d => `translate(${d.x},${d.y})`));
-    sim._idle = reduced ? 0 : 0.01;
-    node.call(dragFor(sim));
-    node.on("pointerenter.g", (e, d) => {
-      guides.selectAll("*").remove();
-      guides.append("line").attr("class", "grid-line").attr("x1", d.x).attr("x2", d.x).attr("y1", d.y).attr("y2", H - m.b).style("stroke", color(d.p)).style("opacity", .7);
-      guides.append("line").attr("class", "grid-line").attr("x1", m.l).attr("x2", d.x).attr("y1", d.y).attr("y2", d.y).style("stroke", color(d.p)).style("opacity", .7);
-    }).on("pointerleave.g", () => guides.selectAll("*").remove());
-    const filter = () => applyDim(node);
-    filter();
-    return {
-      filter, destroy: () => sim.stop(),
-      highlight: id => node.classed("focus", d => d.id === id),
-      visibility: v => v ? sim.alphaTarget(sim._idle).restart() : sim.stop()
-    };
   }
 
   // Avvio

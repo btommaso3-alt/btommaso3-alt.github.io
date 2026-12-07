@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tommaso Baldini · Statistica, popolazione, dati</title>
   <meta name="description" content="Tommaso Baldini, studente magistrale in Scienze Statistiche a Padova: demografia, statistica sociale, modelli e machine learning. Progetti, report e contatti.">
-  <meta name="theme-color" content="#F4F1EA">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23141414'/%3E%3Ccircle cx='11' cy='16' r='3' fill='%23E0582A'/%3E%3Ccircle cx='21' cy='11' r='2.2' fill='%23F4F1EA'/%3E%3Ccircle cx='21' cy='21' r='2.2' fill='%23F4F1EA'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#FAF7F2">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E1B18'/%3E%3Ccircle cx='11' cy='16' r='3' fill='%238A2F1E'/%3E%3Ccircle cx='21' cy='11' r='2.2' fill='%23FAF7F2'/%3E%3Ccircle cx='21' cy='21' r='2.2' fill='%23FAF7F2'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=22">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=25">
   <script>
     try { const t = localStorage.getItem("tb-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
@@ -59,7 +59,7 @@
               <button class="fig-play" id="figPlay" type="button"></button>
               <div class="fig-tabs" id="figTabs" role="tablist" aria-label="Scegli il Paese"></div>
             </div>
-            <p class="fig-note">Simulazione con un modello per componenti (coorti quinquennali). Fecondità, sopravvivenza e migrazioni seguono traiettorie plausibili ispirate alle stime ONU: le piramidi non sono dati ufficiali.</p>
+            <p class="fig-note">Simulazione con un modello per componenti, ispirata alle stime ONU: non sono dati ufficiali.</p>
           </figcaption>
         </figure>
       </div>
@@ -75,10 +75,9 @@
         </header>
         <div class="about-grid">
           <div class="about-text reveal">
-            <p class="lead-big">Sono uno studente magistrale in Scienze Statistiche e mi piace la statistica applicata alle persone e alla società.</p>
-            <p>Ho fatto la triennale in Statistica e Gestione delle Informazioni a <strong>Milano-Bicocca</strong>, poi sono passato a <strong>Padova</strong> per la magistrale. Da febbraio 2027 sarò in Erasmus alla <strong>KU Leuven</strong>.</p>
-            <p>I miei interessi sono la statistica sociale e tutto quello che le sta intorno: popolazione, migrazioni, il modo in cui le persone vivono e si spostano. Li ho seguiti nel progetto di ricerca <strong>MIGHTY</strong> sui migranti in Italia (tirocinio e tesi triennale) e ora nella tesi magistrale su migrazioni interne e aree interne.</p>
-            <p>Sono curioso: voglio capire come funzionano le cose e quali meccanismi ci sono sotto, e dare un significato ai dati.</p>
+            <p class="lead-big">Ho 23 anni e vengo da <strong>Borgonovo Val Tidone</strong>, un paese di circa 8000 abitanti in provincia di Piacenza.</p>
+            <p>Sono uno studente magistrale in Scienze Statistiche: ho fatto la triennale in Statistica e Gestione delle Informazioni a <strong>Milano-Bicocca</strong>, poi sono passato a <strong>Padova</strong> per la magistrale. Da febbraio 2027 sarò in Erasmus alla <strong>KU Leuven</strong>.</p>
+            <p>Mi interessa la statistica applicata alla società: popolazione, migrazioni e statistica sociale. L'ho approfondita nel progetto di ricerca <strong>MIGHTY</strong> sui migranti in Italia (tirocinio e tesi triennale) e ora nella tesi magistrale su migrazioni interne e aree interne.</p>
           </div>
           <div class="about-side">
             <figure class="portrait reveal"><img src="assets/img/tommaso.jpg" alt="Tommaso Baldini" width="798" height="982" loading="lazy"></figure>
@@ -114,9 +113,7 @@
           <div class="modes" role="tablist" aria-label="Modalità di presentazione" id="modes">
             <span class="modes-ink" id="modesInk" aria-hidden="true"></span>
             <button role="tab" data-mode="timeline">Timeline</button>
-            <button role="tab" data-mode="graph">Grafo</button>
             <button role="tab" data-mode="index">Indice</button>
-            <button role="tab" data-mode="map">Mappa</button>
           </div>
           <div class="filters" id="filters" role="group" aria-label="Filtra per tema"></div>
         </div>
@@ -249,9 +246,9 @@
   </aside>
 
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-  <script src="data.js?v=22"></script>
-  <script src="script.js?v=22"></script>
-  <script src="demosim.js?v=22"></script>
-  <script src="hero.js?v=22"></script>
+  <script src="data.js?v=25"></script>
+  <script src="script.js?v=25"></script>
+  <script src="demosim.js?v=25"></script>
+  <script src="hero.js?v=25"></script>
 </body>
 </html>

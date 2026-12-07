@@ -12,7 +12,7 @@
   const D = window.DEMOSIM;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const root = document.documentElement;
-  const BLUE = "#2F6FDB";
+  const BLUE = "#4F6F5A";
   const C = {};
   const readColors = () => {
     const cs = getComputedStyle(root);
@@ -22,12 +22,12 @@
   document.addEventListener("themechange", () => setTimeout(readColors, 30));
 
   const NOTES = {
-    italia: "Baby boom negli anni '60, poi una delle fecondità più basse al mondo: la piramide si rovescia e dagli anni '90 i morti superano i nati. Senza immigrazione la popolazione calerebbe già da tempo.",
-    nigeria: "La fecondità è ancora intorno a 4,6 figli per donna: la base resta larghissima e la popolazione continua a crescere per tutto il secolo, verso i 600 milioni.",
-    giappone: "Il primo Paese a invecchiare: dalla metà degli anni 2000 i morti superano i nati e la popolazione si riduce, con un terzo degli abitanti oltre i 65 anni.",
-    corea: "La transizione più rapida della storia: da 6 figli per donna nel 1960 a meno di 1 oggi. Le generazioni numerose degli anni '60–'80 salgono e la base quasi scompare.",
-    india: "Il gigante a metà strada: la fecondità è appena scesa sotto 2,1, la piramide si trasforma in una colonna e la popolazione si stabilizza intorno a 1,5 miliardi.",
-    brasile: "In due generazioni da 6 a 1,6 figli per donna: la base si stringe e le generazioni nate negli anni '80 salgono come un'onda verso l'alto."
+    italia: "Baby boom negli anni '60, poi una fecondità tra le più basse al mondo: la piramide si rovescia.",
+    nigeria: "Circa 4,6 figli per donna: la base resta larghissima e la popolazione cresce per tutto il secolo.",
+    giappone: "Il primo Paese a invecchiare: dagli anni 2000 i morti superano i nati.",
+    corea: "La transizione più rapida della storia: da 6 figli per donna nel 1960 a meno di 1 oggi.",
+    india: "La fecondità è appena scesa sotto 2,1: la piramide diventa una colonna.",
+    brasile: "Da 6 a 1,6 figli per donna in due generazioni: la base si stringe."
   };
   const ORDER = ["italia", "nigeria", "giappone", "corea", "india", "brasile"];
   const SIMS = {};
@@ -44,7 +44,7 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const alpha = (hex, a) => { if (!hex || hex[0] !== "#") return hex; const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
   function text(str, x, y, o = {}) {
-    ctx.font = `${o.weight || 400} ${o.size || 11}px ${o.serif ? "'Instrument Serif', serif" : o.sans ? "'Inter Tight', sans-serif" : "'JetBrains Mono', monospace"}`;
+    ctx.font = `${o.weight || 400} ${o.size || 11}px ${o.serif ? "'Newsreader', serif" : o.sans ? "'IBM Plex Sans', sans-serif" : "'IBM Plex Mono', monospace"}`;
     ctx.fillStyle = o.color || C.muted; ctx.textAlign = o.align || "left"; ctx.textBaseline = o.base || "alphabetic";
     ctx.fillText(str, x, y);
   }
@@ -72,7 +72,7 @@
     const r = cv.getBoundingClientRect();
     dpr = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const small = W < 480, pTop = small ? 60 : 64, pBot = H * (small ? .56 : .6), gap = 26;
+    const small = W < 480, pTop = small ? 46 : 50, pBot = H * (small ? .56 : .6), gap = 26;
     const sy = (pBot - pTop) / ROWS;
     geo = { pTop, pBot, gap, sy, half: W / 2 - gap / 2 - 6, cTop: Math.max(H * .74, pBot + 70), cBot: H - 22, cL: 26, cR: W - 8 };
     geo.maxN = Math.floor(geo.half / sy);
@@ -115,8 +115,6 @@
     const pop = st.total >= 1000 ? fmt(st.total / 1000, 2) + " mld" : fmt(st.total, st.total < 100 ? 1 : 0) + " mln";
     text(S.name.toUpperCase(), W, 14, { align: "right", color: C.ink, weight: 500 });
     text(`popolazione ${pop}`, W, 30, { align: "right" });
-    text(`figli per donna ${fmt(st.tfr)} · e₀ ${fmt(st.e0, 0)} anni`, W, 44, { align: "right" });
-    text(`età mediana ${fmt(st.median, 0)} · over 65 ${fmt(st.old, 0)}%`, W, 58, { align: "right" });
 
     // piramide
     text("Uomini", W * .25, geo.pBot + 16, { align: "center" }); text("Donne", W * .75, geo.pBot + 16, { align: "center" });
@@ -128,11 +126,7 @@
       const on = p.k < counts[p.sex][p.a] - .35;
       const ta = on ? 1 : 0;
       const br = reduced ? 0 : Math.sin(t * .02 + p.seed) * .3;
-      let ax = (p.tx - p.x) * .05, ay = (p.ty + br - p.y) * .05;
-      if (!P.scrub) {
-        const dx = p.x - P.x, dy = p.y - P.y, d2 = dx * dx + dy * dy;
-        if (d2 < 3600) { const f = (1 - d2 / 3600) * 2.2, d = Math.sqrt(d2) || 1; ax += dx / d * f; ay += dy / d * f; }
-      }
+      const ax = (p.tx - p.x) * .05, ay = (p.ty + br - p.y) * .05;
       p.vx = (p.vx + ax) * .8; p.vy = (p.vy + ay) * .8; p.x += p.vx; p.y += p.vy;
       p.al += (ta - p.al) * .12;
       if (p.al < .03) continue;
@@ -144,9 +138,7 @@
     if (hoverRow >= 0) {
       const lab = hoverRow === AG - 1 ? "100+" : `${hoverRow * 5}–${hoverRow * 5 + 4}`;
       const y = geo.pBot - hoverRow * SUB * geo.sy - geo.sy;
-      const sm = st.m[hoverRow] / st.total * 100, sf = st.f[hoverRow] / st.total * 100;
       text(`${lab} anni`, W / 2, y - 6, { align: "center", color: C.ink, weight: 600 });
-      text(`${fmt(sm)}%`, 4, y, { color: C.ink, weight: 500 }); text(`${fmt(sf)}%`, W - 4, y, { align: "right", color: C.accent, weight: 500 });
     }
 
     // grafico della transizione
